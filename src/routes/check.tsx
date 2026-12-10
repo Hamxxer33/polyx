@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Shield } from "@/components/icons";
+import { NftCollectionCard } from "@/components/nft-collection";
 import { CHAIN, NFT, NFT_LIVE, PROJECT, RATES, TBA, TOKEN } from "@/config/polyx";
 import { DEMO_RATES } from "@/config/demo";
 import { fmt } from "@/lib/format";
@@ -28,7 +29,10 @@ function CheckPage() {
       <SiteHeader cta={false} />
       <div className="grid-bg pointer-events-none absolute inset-x-0 top-0 h-[600px]" />
       <div className="pointer-events-none absolute top-[-240px] left-[10%] h-[500px] w-[700px] rounded-full bg-iris/10 blur-[120px]" />
-      <main className="wrap relative grid grid-cols-1 gap-10 pt-8 pb-10 md:grid-cols-[0.85fr_1.15fr] md:gap-14 md:pt-16">
+      <div className="wrap relative pt-6 md:pt-10">
+        <NftCollectionCard />
+      </div>
+      <main className="wrap relative grid grid-cols-1 gap-10 pt-8 pb-10 md:grid-cols-[0.85fr_1.15fr] md:gap-14 md:pt-10">
         <aside className="md:sticky md:top-28 md:self-start">
           <p className="eyebrow rise">Allocation checker</p>
           <h1 className="h-display rise d1 mt-4 text-[38px] leading-[1.02] sm:text-[52px]">What is your wallet worth?</h1>

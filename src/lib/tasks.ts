@@ -1,59 +1,18 @@
-/** Social task list built only from accounts that are configured. Pure, no imports. */
+/** Community task list. Pure, no imports. */
 export type Task = { id: string; label: string; detail: string; href: string; kind: "x" | "telegram" | "discord" | "link" };
 
-export type TaskSources = {
-  x: string;
-  telegram: string;
-  discord: string;
-  posts: readonly string[];
-  extra?: readonly { id: string; label: string; detail: string; href: string }[];
-};
-
-export function buildTasks(s: TaskSources): Task[] {
-  const out: Task[] = [];
-  if (s.x) {
-    out.push({
-      id: "follow-x",
-      label: `Follow @${s.x} on X`,
-      detail: "Announcements, snapshot and claim dates land here first",
-      href: `https://x.com/intent/follow?screen_name=${encodeURIComponent(s.x)}`,
+/** The single task on the site: the official POLYX NFT post on X. */
+export function buildTasks(nftPost: { id: string; postUrl: string }): Task[] {
+  if (!nftPost.id || !nftPost.postUrl) return [];
+  return [
+    {
+      id: nftPost.id,
+      label: "Like, repost or quote the POLYX NFT post",
+      detail: "Open the NFT post on X, like it, repost or quote it, then submit your link",
+      href: nftPost.postUrl,
       kind: "x",
-    });
-    for (const [index, post] of s.posts.entries()) {
-      if (!post) continue;
-      const statusId = post.match(/\/status\/(\d+)/)?.[1] ?? String(index + 1);
-      out.push({
-        id: `engage-post-${statusId}`,
-        label: "Like, comment & repost this post",
-        detail: `Complete all three actions on POLYX post ${index + 1}`,
-        href: post,
-        kind: "x",
-      });
-    }
-  }
-  if (s.telegram) {
-    out.push({
-      id: "telegram",
-      label: `Join t.me/${s.telegram}`,
-      detail: "Community chat and live updates",
-      href: `https://t.me/${encodeURIComponent(s.telegram)}`,
-      kind: "telegram",
-    });
-  }
-  if (s.discord) {
-    out.push({
-      id: "discord",
-      label: "Join the Discord",
-      detail: "Roles, support and builder channels",
-      href: s.discord,
-      kind: "discord",
-    });
-  }
-  for (const e of s.extra ?? []) {
-    if (!e.id || !e.label || !e.href) continue;
-    out.push({ ...e, kind: "link" });
-  }
-  return out;
+    },
+  ];
 }
 
 /** Drop saved ticks for tasks that no longer exist. */
@@ -61,4 +20,18 @@ export function prunedDone(saved: unknown, tasks: readonly Task[]): string[] {
   if (!Array.isArray(saved)) return [];
   const ids = new Set(tasks.map((t) => t.id));
   return saved.filter((id): id is string => typeof id === "string" && ids.has(id));
+}
+
+/**
+ * Normalizes a submitted X post link. Accepts x.com or twitter.com status URLs
+ * (with or without https, www or mobile) and returns the canonical
+ * https://x.com/<user>/status/<id> form, or null when it is not a post link.
+ */
+export function normalizeXPostUrl(raw: string): string | null {
+  const s = raw.trim();
+  if (!s) return null;
+  const m = s.match(/^(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15}|i(?:\/web)?)\/status(?:es)?\/(\d{5,25})(?:[/?#].*)?$/i);
+  if (!m) return null;
+  const user = /^i(\/web)?$/i.test(m[1]) ? "i" : m[1];
+  return `https://x.com/${user}/status/${m[2]}`;
 }

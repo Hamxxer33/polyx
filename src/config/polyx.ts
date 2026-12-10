@@ -141,6 +141,25 @@ export const SOCIALS: { x: string; telegram: string; discord: string; posts: rea
   ],
 };
 
+/**
+ * The POLYX NFT collection on Polygon. Shown on the site with a copy button and an OpenSea link.
+ * Display only: this does NOT switch on NFT balance reads in the checker (that is NFT.address /
+ * POLYX_NFT_ADDRESS), so allocation results stay exactly as before.
+ */
+export const NFT_COLLECTION = {
+  address: "0xe7f6c566744fe2046ccb8a817cb71006466f8b77",
+  openseaUrl: "https://opensea.io/collection/polyx-440942926?os_ref=Polyx_market",
+} as const;
+
+export const NFT_COLLECTION_EXPLORER_URL = `${CHAIN.explorerUrl}/address/${NFT_COLLECTION.address}`;
+
+/** The one community task: like, repost or quote the official POLYX NFT post on X, then submit your link. */
+export const NFT_POST_TASK = {
+  id: "nft-post",
+  postUrl: "https://x.com/polyx_market/status/2130849224199643170",
+  tweetId: "2130849224199643170",
+} as const;
+
 /** Extra campaign tasks shown after the social ones. */
 export const EXTRA_TASKS: { id: string; label: string; detail: string; href: string }[] = [];
 

@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { Prism } from "@/components/prism";
 import { Faq } from "@/components/faq";
 import { Arrow, Shield } from "@/components/icons";
+import { NftCollectionSection } from "@/components/nft-collection";
 import { CHAIN, NFT, NFT_LIVE, PROJECT, RATES, SCHEDULE, TBA, TOKEN } from "@/config/polyx";
 import { compact } from "@/lib/format";
 import { fmt, fmtDate } from "@/lib/format";
@@ -18,6 +19,7 @@ function Landing() {
     <div className="relative overflow-x-clip">
       <SiteHeader />
       <Hero />
+      <NftCollectionSection />
       <SpecStrip />
       <How />
       <Formula />
@@ -121,7 +123,7 @@ function SpecStrip() {
 function How() {
   const steps = [
     { n: "01", t: "Check", b: `Paste any ${CHAIN.name} address or connect a wallet. We read its transactions and NFTs straight from the chain.` },
-    { n: "02", t: "Complete", b: "Follow the official channels so you catch the snapshot and the claim. Each step takes seconds." },
+    { n: "02", t: "Complete", b: "Like, repost or quote the POLYX NFT post on X, then submit your link. It takes seconds." },
     { n: "03", t: "Lock in", b: "Submit your wallet. It is recorded for the final list. No signature, no fee, nothing to approve." },
   ];
   return (

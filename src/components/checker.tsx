@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useAccount } from "wagmi";
-import { CHAIN, NFT, NFT_LIVE, PROJECT, SOCIALS, EXTRA_TASKS, TBA, TOKEN, WALLET_RE } from "@/config/polyx";
-import { DEMO_SOCIALS } from "@/config/demo";
+import { CHAIN, NFT, NFT_LIVE, NFT_POST_TASK, PROJECT, TBA, TOKEN, WALLET_RE } from "@/config/polyx";
 import { checkAllocation, type CheckResult } from "@/lib/check";
-import { buildTasks, prunedDone, type Task } from "@/lib/tasks";
+import { buildTasks, normalizeXPostUrl, prunedDone } from "@/lib/tasks";
 import { cn, fmt, short } from "@/lib/format";
-import { Alert, Arrow, ArrowUpRight, Check, Copy, DiscordLogo, Lock, Search, Spinner, TelegramLogo, XLogo } from "@/components/icons";
+import { Alert, Arrow, ArrowUpRight, Check, Copy, Lock, Search, Spinner, XLogo } from "@/components/icons";
 import { Mark } from "@/components/logo";
 
 type Ok = Extract<CheckResult, { ok: true }>;
@@ -321,13 +320,23 @@ function Row({ dot, label, detail, rate, value, muted = false }: { dot: string; 
   );
 }
 
-const TASK_ICON: Record<Task["kind"], typeof XLogo> = { x: XLogo, telegram: TelegramLogo, discord: DiscordLogo, link: ArrowUpRight };
+const NFT_POST_URL = NFT_POST_TASK.postUrl;
+const QUOTE_INTENT = `https://x.com/intent/post?url=${encodeURIComponent(NFT_POST_URL)}`;
+const REPOST_INTENT = `https://x.com/intent/retweet?tweet_id=${NFT_POST_TASK.tweetId}`;
+const LIKE_INTENT = `https://x.com/intent/like?tweet_id=${NFT_POST_TASK.tweetId}`;
+const POST_LINK_KEY = "polyx:nft-post-link";
 
 function TasksAndSubmit({ demo, result }: { demo: boolean; result: Ok | null }) {
-  const tasks = useMemo(() => buildTasks({ ...(demo ? DEMO_SOCIALS : SOCIALS), extra: EXTRA_TASKS }), [demo]);
+  const tasks = useMemo(() => buildTasks(NFT_POST_TASK), []);
   const [done, setDone] = useState<string[]>([]);
+  const [savedLink, setSavedLink] = useState("");
+  const [link, setLink] = useState("");
+  const [linkError, setLinkError] = useState("");
   useEffect(() => {
-    try { setDone(prunedDone(JSON.parse(localStorage.getItem(TASKS_KEY) ?? "[]"), tasks)); } catch { /* ignore */ }
+    try {
+      setDone(prunedDone(JSON.parse(localStorage.getItem(TASKS_KEY) ?? "[]"), tasks));
+      setSavedLink(localStorage.getItem(POST_LINK_KEY) ?? "");
+    } catch { /* ignore */ }
   }, [tasks]);
   const mark = (id: string) => {
     setDone((d) => {
@@ -336,6 +345,23 @@ function TasksAndSubmit({ demo, result }: { demo: boolean; result: Ok | null }) 
       return next;
     });
   };
+  const task = tasks[0];
+  const ok = !!task && done.includes(task.id);
+
+  function submitLink(e: FormEvent) {
+    e.preventDefault();
+    if (!task) return;
+    const normalized = normalizeXPostUrl(link);
+    if (!normalized) {
+      setLinkError("Paste the link to your post on X. It looks like https://x.com/yourname/status/...");
+      return;
+    }
+    setLinkError("");
+    setSavedLink(normalized);
+    try { localStorage.setItem(POST_LINK_KEY, normalized); } catch { /* ignore */ }
+    mark(task.id);
+  }
+
   const allDone = tasks.every((t) => done.includes(t.id));
   const locked = !result;
 
@@ -343,49 +369,89 @@ function TasksAndSubmit({ demo, result }: { demo: boolean; result: Ok | null }) 
     <>
       <Step
         n={2}
-        title="Join the community"
+        title="NFT post task"
         state={tasks.length === 0 ? locked ? "locked" : "done" : allDone ? "done" : "active"}
         aside={tasks.length ? <span className="font-mono text-[12px] text-muted">{done.length}/{tasks.length}</span> : undefined}
       >
-        {tasks.length === 0 ? (
-          <p className="text-[14px] text-muted">Official channels open soon. Nothing to do here yet, go straight to step 3.</p>
-        ) : (
+        {!task ? null : (
           <>
-            <p className="mb-4 text-[14px] text-muted">Complete all requirements below before locking in your wallet.</p>
-            <div className="mb-4 h-1 overflow-hidden rounded-full bg-surface-2">
-              <div className="h-full rounded-full bg-volt transition-[width] duration-700" style={{ width: `${(done.length / tasks.length) * 100}%` }} />
+            <p className="mb-4 text-[14px] text-muted">Complete the task below before locking in your wallet.</p>
+            <div
+              className={cn(
+                "rounded-2xl border p-4 transition duration-300 sm:p-5",
+                ok ? "border-volt/25 bg-volt/[0.04]" : "border-line bg-surface-2/60",
+              )}
+            >
+              <div className="flex items-start gap-4">
+                <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", ok ? "bg-volt text-ink" : "bg-raise text-fg")}>
+                  {ok ? <Check className="size-4" /> : <XLogo className="size-4" />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className={cn("text-[15px]", ok ? "text-muted" : "text-fg")}>{task.label}</p>
+                  <p className="mt-0.5 text-[13px] leading-relaxed text-faint">{task.detail}</p>
+                </div>
+                <span className={cn("shrink-0 font-mono text-[11px] tracking-wider uppercase", ok ? "text-volt" : "text-muted")}>
+                  {ok ? "Done" : "To do"}
+                </span>
+              </div>
+
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                <a href={LIKE_INTENT} target="_blank" rel="noreferrer" className="btn-ghost h-11 px-2 text-[13px]">Like</a>
+                <a href={REPOST_INTENT} target="_blank" rel="noreferrer" className="btn-ghost h-11 px-2 text-[13px]">Repost</a>
+                <a href={QUOTE_INTENT} target="_blank" rel="noreferrer" className="btn-ghost h-11 px-2 text-[13px]">Quote</a>
+              </div>
+              <a
+                href={NFT_POST_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-muted underline decoration-line-strong underline-offset-4 hover:text-fg"
+              >
+                View the POLYX NFT post on X
+                <ArrowUpRight className="size-3.5" />
+              </a>
+
+              <form onSubmit={submitLink} className="mt-4 border-t border-line pt-4" noValidate>
+                <label htmlFor="nft-post-link" className="block text-[13px] text-muted">
+                  {ok ? "Your submitted post link" : "Paste the link to your post or quote on X"}
+                </label>
+                {ok && savedLink ? (
+                  <a
+                    href={savedLink}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-2 flex h-12 items-center gap-2 rounded-2xl border border-volt/25 bg-ink/60 px-4 font-mono text-[12px] text-fg"
+                  >
+                    <Check className="size-4 shrink-0 text-volt" />
+                    <span className="truncate">{savedLink}</span>
+                  </a>
+                ) : (
+                  <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto]">
+                    <input
+                      id="nft-post-link"
+                      className={cn("field h-12", linkError && "border-danger/70 focus:border-danger/70")}
+                      placeholder="https://x.com/yourname/status/..."
+                      value={link}
+                      onChange={(e) => {
+                        setLink(e.target.value);
+                        if (linkError) setLinkError("");
+                      }}
+                      autoComplete="off"
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      inputMode="url"
+                      aria-invalid={!!linkError}
+                    />
+                    <button type="submit" className="btn-volt h-12 px-6 text-[14px]" disabled={!link.trim()}>
+                      Submit link
+                    </button>
+                  </div>
+                )}
+                {linkError ? (
+                  <p role="alert" className="mt-2 flex items-center gap-2 text-[13px] text-danger"><Alert className="size-4 shrink-0" />{linkError}</p>
+                ) : null}
+              </form>
             </div>
-            <ul className="space-y-2">
-              {tasks.map((t) => {
-                const Icon = TASK_ICON[t.kind];
-                const ok = done.includes(t.id);
-                return (
-                  <li key={t.id}>
-                    <a
-                      href={t.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => mark(t.id)}
-                      className={cn(
-                        "group flex items-center gap-4 rounded-2xl border p-3.5 transition duration-300 sm:p-4",
-                        ok ? "border-volt/25 bg-volt/[0.04]" : "border-line bg-surface-2/60 hover:border-white/20",
-                      )}
-                    >
-                      <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", ok ? "bg-volt text-ink" : "bg-raise text-fg")}>
-                        {ok ? <Check className="size-4" /> : <Icon className="size-4" />}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className={cn("block text-[15px]", ok ? "text-muted" : "text-fg")}>{t.label}</span>
-                        <span className="block truncate text-[13px] text-faint">{t.detail}</span>
-                      </span>
-                      <span className={cn("font-mono text-[11px] tracking-wider uppercase", ok ? "text-volt" : "text-muted group-hover:text-fg")}>
-                        {ok ? "Done" : "Open"}
-                      </span>
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
           </>
         )}
       </Step>
