@@ -1,0 +1,8 @@
+// Cloudflare Workers config. Nitro (NITRO_PRESET=cloudflare_module) merges this into .output/server/wrangler.json.
+// Build: npm run build:cf   Deploy: npx wrangler deploy --config .output/server/wrangler.json
+{
+  "name": "polyx",
+  "compatibility_date": "2026-12-11",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true, "traces": { "enabled": true } }
+}

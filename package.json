@@ -10,7 +10,9 @@
     "test": "node --experimental-strip-types --test src/lib/*.test.ts",
     "check:copy": "node scripts/no-em-dash.mjs",
     "shots": "node scripts/shots.mjs",
-    "og": "node scripts/og.mjs"
+    "og": "node scripts/og.mjs",
+    "build:cf": "NITRO_PRESET=cloudflare_module vite build",
+    "deploy:cf": "npm run build:cf && wrangler deploy --config .output/server/wrangler.json"
   },
   "dependencies": {
     "@fontsource-variable/geist": "*",
